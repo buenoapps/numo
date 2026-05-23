@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -15,42 +15,42 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 
 type FloatSpec = {
   digit: number;
-  top: string;
-  left: string;
+  top: `${number}%`;
+  left: `${number}%`;
   size: number;
   drift: number;
   duration: number;
   delay: number;
 };
 
-function buildSpecs(count: number): FloatSpec[] {
-  const out: FloatSpec[] = [];
-  for (let i = 0; i < count; i++) {
-    out.push({
-      digit: Math.floor(Math.random() * 10),
-      top: `${Math.floor(Math.random() * 85)}%`,
-      left: `${Math.floor(Math.random() * 85)}%`,
-      size: 48 + Math.floor(Math.random() * 48),
-      drift: 20 + Math.floor(Math.random() * 40),
-      duration: 4000 + Math.floor(Math.random() * 3000),
-      delay: Math.floor(Math.random() * 2000),
-    });
-  }
-  return out;
+function buildSpec(): FloatSpec {
+  return {
+    digit: Math.floor(Math.random() * 10),
+    top: `${Math.floor(Math.random() * 85)}%`,
+    left: `${Math.floor(Math.random() * 85)}%`,
+    size: 48 + Math.floor(Math.random() * 48),
+    drift: 20 + Math.floor(Math.random() * 40),
+    duration: 4000 + Math.floor(Math.random() * 3000),
+    delay: Math.floor(Math.random() * 2000),
+  };
 }
 
 export function FloatingNumbers({ count = 9 }: { count?: number }) {
-  const specs = useMemo(() => buildSpecs(count), [count]);
+  // Stable list of indices — the random work happens inside each
+  // FloatingNumber's lazy useState initializer so the lint plugin's purity
+  // rule doesn't flag Math.random calls during render.
+  const indices = Array.from({ length: count }, (_, i) => i);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {specs.map((s, i) => (
-        <FloatingNumber key={`fn-${i}`} spec={s} />
+      {indices.map((i) => (
+        <FloatingNumber key={`fn-${i}`} />
       ))}
     </View>
   );
 }
 
-function FloatingNumber({ spec }: { spec: FloatSpec }) {
+function FloatingNumber() {
+  const [spec] = useState<FloatSpec>(() => buildSpec());
   const color = useThemeColor({}, 'floatingNumber');
   const offset = useSharedValue(0);
 
@@ -78,8 +78,8 @@ function FloatingNumber({ spec }: { spec: FloatSpec }) {
       style={[
         styles.numeral,
         {
-          top: spec.top as `${number}%`,
-          left: spec.left as `${number}%`,
+          top: spec.top,
+          left: spec.left,
           fontSize: spec.size,
           lineHeight: spec.size * 1.05,
           color,

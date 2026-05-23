@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -12,7 +12,7 @@ import Animated, {
 /**
  * One-shot confetti burst. Drop on top of any screen with `pointerEvents="none"`
  * so it doesn't block taps. Use the `triggerKey` prop with a counter — every
- * change re-mounts the component and re-runs the animation.
+ * change re-mounts each particle and re-randomises its trajectory.
  */
 type Props = {
   triggerKey: number | string;
@@ -24,51 +24,48 @@ type Props = {
 const COLORS = ['#FACC15', '#22C55E', '#3B82F6', '#EC4899', '#F97316', '#7C3AED', '#FFFFFF'];
 
 export function Confetti({ triggerKey, count = 128, duration = 2200 }: Props) {
-  // Re-randomize particles only when the key changes, so a single burst
-  // keeps stable positions/colors for its lifetime.
-  const particles = useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => ({
-        id: `${triggerKey}-${i}`,
-        leftPct: Math.random() * 100,
-        size: 8 + Math.floor(Math.random() * 8),
-        color: COLORS[Math.floor(Math.random() * COLORS.length)],
-        drift: -40 + Math.random() * 80,
-        rotateEnd: -360 + Math.random() * 720,
-        delay: Math.floor(Math.random() * 250),
-        duration: Math.floor(duration * (0.7 + Math.random() * 0.5)),
-      })),
-    [triggerKey, count, duration],
-  );
+  // Stable list of indices — the random work happens inside each Particle's
+  // lazy useState initializer so the React Compiler-aware lint stays happy.
+  // A new triggerKey remounts the particles (different keys) which re-runs
+  // the lazy initializers and so re-randomises everything.
+  const indices = Array.from({ length: count }, (_, i) => i);
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {particles.map((p) => (
-        <Particle key={p.id} {...p} />
+      {indices.map((i) => (
+        <Particle key={`${triggerKey}-${i}`} duration={duration} />
       ))}
     </View>
   );
 }
 
-function Particle({
-  id: _id,
-  leftPct,
-  size,
-  color,
-  drift,
-  rotateEnd,
-  delay,
-  duration,
-}: {
-  id: string;
+type Plan = {
   leftPct: number;
   size: number;
   color: string;
   drift: number;
   rotateEnd: number;
   delay: number;
-  duration: number;
-}) {
+  particleDuration: number;
+};
+
+function buildPlan(duration: number): Plan {
+  return {
+    leftPct: Math.random() * 100,
+    size: 8 + Math.floor(Math.random() * 8),
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    drift: -40 + Math.random() * 80,
+    rotateEnd: -360 + Math.random() * 720,
+    delay: Math.floor(Math.random() * 250),
+    particleDuration: Math.floor(duration * (0.7 + Math.random() * 0.5)),
+  };
+}
+
+function Particle({ duration }: { duration: number }) {
+  // useState's lazy initializer runs once per mount — that's where the
+  // randoms live so they're stable for the life of this particle but fresh
+  // whenever the parent remounts us via a new `triggerKey`.
+  const [plan] = useState<Plan>(() => buildPlan(duration));
   const { height } = useWindowDimensions();
 
   const y = useSharedValue(-40);
@@ -78,19 +75,22 @@ function Particle({
 
   useEffect(() => {
     y.value = withDelay(
-      delay,
-      withTiming(height + 40, { duration, easing: Easing.in(Easing.cubic) }),
+      plan.delay,
+      withTiming(height + 40, { duration: plan.particleDuration, easing: Easing.in(Easing.cubic) }),
     );
-    x.value = withDelay(delay, withTiming(drift, { duration }));
-    rot.value = withDelay(delay, withTiming(rotateEnd, { duration }));
-    opacity.value = withDelay(delay + duration - 400, withTiming(0, { duration: 400 }));
+    x.value = withDelay(plan.delay, withTiming(plan.drift, { duration: plan.particleDuration }));
+    rot.value = withDelay(plan.delay, withTiming(plan.rotateEnd, { duration: plan.particleDuration }));
+    opacity.value = withDelay(
+      plan.delay + plan.particleDuration - 400,
+      withTiming(0, { duration: 400 }),
+    );
     return () => {
       cancelAnimation(y);
       cancelAnimation(x);
       cancelAnimation(rot);
       cancelAnimation(opacity);
     };
-    // Animation parameters are stable for a single burst (memoized upstream).
+    // Animation parameters are stable for a single particle (lazy-state-init).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -108,10 +108,10 @@ function Particle({
       style={[
         styles.particle,
         {
-          left: `${leftPct}%`,
-          width: size,
-          height: size * 0.5,
-          backgroundColor: color,
+          left: `${plan.leftPct}%`,
+          width: plan.size,
+          height: plan.size * 0.5,
+          backgroundColor: plan.color,
           borderRadius: 2,
         },
         animatedStyle,
