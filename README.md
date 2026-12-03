@@ -18,8 +18,8 @@ Active development. v1 ships:
 
 ## Tech stack
 
-- Expo SDK 54, expo-router 6
-- React 19, React Native 0.81, TypeScript strict
+- Expo SDK 58, expo-router 58
+- React 19, React Native 0.88, TypeScript strict
 - New Architecture and React Compiler enabled
 - `react-native-reanimated` for all animations
 - `expo-audio` for the success chime, `expo-speech` for digit TTS, `expo-haptics` for vibration
@@ -29,7 +29,7 @@ Active development. v1 ships:
 
 ## Getting started
 
-Prerequisites: Node 20+ and npm. iOS Simulator (Xcode) or Android Emulator (Android Studio) for native runs.
+Prerequisites: Node 22.13+ (CI uses 26) and npm. iOS Simulator (Xcode) or Android Emulator (Android Studio) for native runs.
 
 ```bash
 npm install

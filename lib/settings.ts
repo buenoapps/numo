@@ -114,8 +114,16 @@ function fromStorage(parsed: Partial<Store>): Store {
   return { activeUserId, users };
 }
 
-function generateUserId(): string {
-  return `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+function createUser(name: string, monster: Monster): User {
+  const now = Date.now();
+  return {
+    id: `u_${now.toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    name: name.trim() || '',
+    monster,
+    createdAt: now,
+    settings: DEFAULT_PER_USER_SETTINGS,
+    stats: DEFAULT_STATS,
+  };
 }
 
 type SettingsContextValue = {
@@ -256,16 +264,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       })),
 
     addUser: (name, monster) => {
-      const id = generateUserId();
-      const newUser: User = {
-        id,
-        name: name.trim() || '',
-        monster,
-        createdAt: Date.now(),
-        settings: DEFAULT_PER_USER_SETTINGS,
-        stats: DEFAULT_STATS,
-      };
-      persist({ activeUserId: id, users: { ...store.users, [id]: newUser } });
+      const newUser = createUser(name, monster);
+      persist({ activeUserId: newUser.id, users: { ...store.users, [newUser.id]: newUser } });
       applyLocale(newUser.settings.languageOverride);
       return newUser;
     },
