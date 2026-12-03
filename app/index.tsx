@@ -164,10 +164,10 @@ function Cta({
         accessibilityRole="button"
         accessibilityLabel={t('a11y.play', { label })}
         onPressIn={() => {
-          scale.value = withSpring(0.96, { damping: 12 });
+          scale.set(withSpring(0.96, { damping: 12 }));
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 12 });
+          scale.set(withSpring(1, { damping: 12 }));
         }}
         onPress={onPress}
         style={[styles.cta, { backgroundColor: bg, shadowColor }]}

@@ -119,10 +119,10 @@ function NumberTile({ value }: { value: number }) {
         accessibilityRole="button"
         accessibilityLabel={t('a11y.speakNumber', { value })}
         onPressIn={() => {
-          scale.value = withSpring(0.94, { damping: 12 });
+          scale.set(withSpring(0.94, { damping: 12 }));
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, { damping: 12 });
+          scale.set(withSpring(1, { damping: 12 }));
         }}
         onPress={onPress}
         style={[styles.tile, { backgroundColor: card, shadowColor: primaryDeep ?? shadow }]}

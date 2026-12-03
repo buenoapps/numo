@@ -23,21 +23,24 @@ type Props = {
 
 const COLORS = ['#FACC15', '#22C55E', '#3B82F6', '#EC4899', '#F97316', '#7C3AED', '#FFFFFF'];
 
+function makeParticles(triggerKey: number | string, count: number, duration: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${triggerKey}-${i}`,
+    leftPct: Math.random() * 100,
+    size: 8 + Math.floor(Math.random() * 8),
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    drift: -40 + Math.random() * 80,
+    rotateEnd: -360 + Math.random() * 720,
+    delay: Math.floor(Math.random() * 250),
+    duration: Math.floor(duration * (0.7 + Math.random() * 0.5)),
+  }));
+}
+
 export function Confetti({ triggerKey, count = 128, duration = 2200 }: Props) {
   // Re-randomize particles only when the key changes, so a single burst
   // keeps stable positions/colors for its lifetime.
   const particles = useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => ({
-        id: `${triggerKey}-${i}`,
-        leftPct: Math.random() * 100,
-        size: 8 + Math.floor(Math.random() * 8),
-        color: COLORS[Math.floor(Math.random() * COLORS.length)],
-        drift: -40 + Math.random() * 80,
-        rotateEnd: -360 + Math.random() * 720,
-        delay: Math.floor(Math.random() * 250),
-        duration: Math.floor(duration * (0.7 + Math.random() * 0.5)),
-      })),
+    () => makeParticles(triggerKey, count, duration),
     [triggerKey, count, duration],
   );
 

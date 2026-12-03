@@ -43,9 +43,9 @@ export function AnswerButton({ value, state, disabled, onPress }: Props) {
         withTiming(0, { duration: 60 }),
       );
     } else if (state === 'correct') {
-      scale.value = withSpring(1.08, { damping: 8 });
+      scale.set(withSpring(1.08, { damping: 8 }));
     } else {
-      scale.value = withSpring(1);
+      scale.set(withSpring(1));
     }
     return () => {
       cancelAnimation(shake);
@@ -66,10 +66,10 @@ export function AnswerButton({ value, state, disabled, onPress }: Props) {
         accessibilityLabel={t('a11y.answer', { value })}
         disabled={disabled}
         onPressIn={() => {
-          scale.value = withSpring(0.94, { damping: 12 });
+          scale.set(withSpring(0.94, { damping: 12 }));
         }}
         onPressOut={() => {
-          if (state !== 'correct') scale.value = withSpring(1, { damping: 12 });
+          if (state !== 'correct') scale.set(withSpring(1, { damping: 12 }));
         }}
         onPress={() => onPress(value)}
         style={[
